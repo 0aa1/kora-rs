@@ -23,16 +23,16 @@ impl Engine {
         matches!(self.child.as_mut().map(|c| c.try_wait()), Some(Ok(None)))
     }
 
-    /// Starts `bin/llama-server(.exe)` with `models/<model_file>`.
-    pub fn start(&mut self, root: &Path, cfg: &LocalModel, policy: &Policy) -> Result<(), String> {
+    /// Starts `bin/llama-server(.exe)` with `models/<model_file>`, both under `assets`.
+    pub fn start(&mut self, assets: &Path, cfg: &LocalModel, policy: &Policy) -> Result<(), String> {
         if self.running() {
             return Ok(());
         }
         if policy.emergency_stopped() {
             return Err("Acil durdurma etkin; motor başlatılamaz.".into());
         }
-        let exe = root.join("bin").join(if cfg!(windows) { "llama-server.exe" } else { "llama-server" });
-        let model = root.join("models").join(&cfg.model_file);
+        let exe = assets.join("bin").join(if cfg!(windows) { "llama-server.exe" } else { "llama-server" });
+        let model = assets.join("models").join(&cfg.model_file);
         if !exe.exists() {
             return Err(format!("llama-server bulunamadı: {}", exe.display()));
         }

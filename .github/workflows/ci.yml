@@ -21,11 +21,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+      - name: Vosk (speech recognition library)
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/alphacep/vosk-api/releases/download/v0.3.45/vosk-win64-0.3.45.zip -OutFile vosk.zip
+          Expand-Archive vosk.zip -DestinationPath .
+          "RUSTFLAGS=-L native=$PWD\vosk-win64-0.3.45" | Out-File -FilePath $env:GITHUB_ENV -Append
       - name: Build
-        run: cargo build --release -p kora-app --features "voice live"
+        run: cargo build --release -p kora-app --features "voice live stt"
       - uses: actions/upload-artifact@v4
         with:
           name: kora-windows
           path: |
             target/release/kora.exe
+            vosk-win64-0.3.45/*.dll
             config/

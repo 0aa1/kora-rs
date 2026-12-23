@@ -93,9 +93,10 @@ impl App {
         let root = root_dir();
         let assistant = Arc::new(Assistant::open(&root, &data_dir(&root)).expect("config/runtime.json ve config/security-policy.json gerekli"));
         let mut engine = engine::Engine::new(&root, &assistant.runtime.local_model);
-        let notice = engine.start(&root, &assistant.runtime.local_model, &assistant.policy).err();
+        let assets = assistant.runtime.assets(&root);
+        let notice = engine.start(&assets, &assistant.runtime.local_model, &assistant.policy).err();
         let (htx, hrx) = channel();
-        voice::listen(root.join("speech/models/vosk-model-small-tr-0.3"), assistant.runtime.speech.wake_word.clone(), assistant.runtime.speech.wake_word_aliases.clone(), htx);
+        voice::listen(assets.join("speech/models/vosk-model-small-tr-0.3"), assistant.runtime.speech.wake_word.clone(), assistant.runtime.speech.wake_word_aliases.clone(), htx);
         let (etx, erx) = channel();
         let name = assistant.name.clone();
         Self {
@@ -337,8 +338,8 @@ impl eframe::App for App {
                         if ui.button("Kilidi aç").clicked() && self.assistant.policy.unlock(&self.unlock_text) {
                             self.unlock_text.clear();
                             self.state = OrbState::Idle;
-                            let root = self.assistant.root.clone();
-                            self.notice = self.engine.start(&root, &self.assistant.runtime.local_model, &self.assistant.policy).err();
+                            let assets = self.assistant.runtime.assets(&self.assistant.root);
+                            self.notice = self.engine.start(&assets, &self.assistant.runtime.local_model, &self.assistant.policy).err();
                             self.lines.push(Line { me: false, text: "Kilit açıldı.".into() });
                         }
                     });

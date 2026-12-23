@@ -96,7 +96,8 @@ cargo run --release -p kora-app --features "voice live"
 
 Optional:
 
-- **Speech recognition:** build with `--features stt`, put `libvosk.dll` next to the exe and the Vosk model in `speech\models\`.
+- **Speech recognition:** build with `--features stt`, put `libvosk.dll` (and its three MinGW DLLs) next to the exe and the Vosk model in `speech\models\`.
+- **Reuse an existing folder:** set `"assets_dir"` in `config/runtime.json` to a folder that already has `bin\`, `models\` and `speech\` (e.g. `".."`), so the model is not copied.
 - **Live Control vision:** a vision model (e.g. Qwen2.5‑VL) served by llama.cpp with its `mmproj`, or online mode.
 - **Online mode:** set `KORA_CLOUD_API_KEY` and pick a provider in `config/runtime.json` (any OpenAI‑compatible endpoint or Anthropic). Then say "çevrimiçi ol" and click **Approve**.
 

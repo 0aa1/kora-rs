@@ -65,9 +65,24 @@ pub struct Runtime {
     pub speech: Speech,
     /// Folded app name → (executable, label). Only these can be opened.
     pub apps: BTreeMap<String, (String, String)>,
+    /// Where `bin/`, `models/` and `speech/` live, if not next to `config/`.
+    /// Lets KORA reuse an existing llama.cpp + model folder without copying gigabytes.
+    #[serde(default)]
+    pub assets_dir: Option<String>,
 }
 
 impl Runtime {
+    /// Resolves `assets_dir` (relative paths are taken from `root`); defaults to `root`.
+    pub fn assets(&self, root: &Path) -> std::path::PathBuf {
+        match self.assets_dir.as_deref().map(str::trim).filter(|s| !s.is_empty()) {
+            Some(dir) => {
+                let p = Path::new(dir);
+                if p.is_absolute() { p.to_path_buf() } else { root.join(p) }
+            }
+            None => root.to_path_buf(),
+        }
+    }
+
     pub fn load(path: &Path) -> Result<Self, ConfigError> {
         Ok(serde_json::from_str(&std::fs::read_to_string(path)?)?)
     }
@@ -88,5 +103,20 @@ mod tests {
         let r: super::Runtime = serde_json::from_str(include_str!("../../../config/runtime.json")).unwrap();
         assert_eq!(r.connectivity, super::Connectivity::Offline);
         assert!(r.apps.contains_key("not defteri"));
+    }
+
+    #[test]
+    fn assets_default_to_root_and_resolve_relative_paths() {
+        use std::path::Path;
+        let mut r: super::Runtime = serde_json::from_str(include_str!("../../../config/runtime.json")).unwrap();
+        let root = Path::new("/kora/app");
+        assert_eq!(r.assets(root), root);
+        r.assets_dir = Some("  ".into());
+        assert_eq!(r.assets(root), root);
+        r.assets_dir = Some("..".into());
+        assert_eq!(r.assets(root), root.join(".."));
+        let abs = if cfg!(windows) { "C:/KORA" } else { "/opt/kora" };
+        r.assets_dir = Some(abs.into());
+        assert_eq!(r.assets(root), Path::new(abs));
     }
 }
