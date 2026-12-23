@@ -1652,7 +1652,7 @@ checksum = "e2db585e1d738fc771bf08a151420d3ed193d9d895a36df7f6f8a9456b911ddc"
 
 [[package]]
 name = "kora-app"
-version = "0.1.0"
+version = "0.1.0-alpha"
 dependencies = [
  "base64",
  "chrono",
@@ -1671,7 +1671,7 @@ dependencies = [
 
 [[package]]
 name = "kora-core"
-version = "0.1.0"
+version = "0.1.0-alpha"
 dependencies = [
  "chrono",
  "rand",

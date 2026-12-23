@@ -7,6 +7,7 @@
   <a href="#"><img alt="Platform" src="https://img.shields.io/badge/platform-Windows-0078D6?logo=windows"></a>
   <a href="LICENSE"><img alt="License" src="https://img.shields.io/badge/license-Apache--2.0-blue"></a>
   <a href="#security-model"><img alt="Offline first" src="https://img.shields.io/badge/offline-first-50dc8c"></a>
+  <a href="#roadmap"><img alt="Status" src="https://img.shields.io/badge/status-in%20development-ffbe46"></a>
 </p>
 
 <p align="center"><b>A personal AI assistant that runs on your own computer, speaks Turkish, Arabic and English, and can take over the mouse to finish a task for you — written in Rust.</b></p>
@@ -14,6 +15,8 @@
 <p align="center">
   <img src="docs/assets/kora-demo.gif" alt="KORA desktop app demo" width="90%">
 </p>
+
+> **Status: early development (v0.1.0-alpha).** The core is tested; voice listening and Live Control are experimental and still being tested on Windows. Feedback and issues are welcome.
 
 ---
 
