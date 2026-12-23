@@ -7,7 +7,7 @@ version = "0.1.0-alpha"
 edition = "2021"
 license = "Apache-2.0"
 authors = ["Abdulaziz Akraa"]
-repository = "https://github.com/abdulaziz-1akraa/kora"
+repository = "https://github.com/abdulaziz-1akraa/kora-rs"
 
 [workspace.dependencies]
 serde = { version = "1", features = ["derive"] }

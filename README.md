@@ -88,8 +88,8 @@ KORA treats the language model as untrusted. The rules live in [`config/security
 Requirements: Windows 10/11, [Rust](https://rustup.rs), a llama.cpp build (`llama-server.exe`) and a GGUF model.
 
 ```powershell
-git clone https://github.com/abdulaziz-1akraa/kora
-cd kora
+git clone https://github.com/abdulaziz-1akraa/kora-rs-rs
+cd kora-rs
 # put llama-server.exe in bin\ and Qwen3-4B-Q4_K_M.gguf in models\
 cargo run --release -p kora-app --features "voice live"
 ```
