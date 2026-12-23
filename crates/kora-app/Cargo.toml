@@ -1,0 +1,35 @@
+[package]
+name = "kora-app"
+description = "KORA desktop app: holographic interface, voice, live control."
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[[bin]]
+name = "kora"
+path = "src/main.rs"
+
+[features]
+default = ["voice"]
+# Spoken answers through the system voice (Windows SAPI / WinRT offline voices).
+voice = ["dep:tts"]
+# Offline speech recognition with Vosk and the wake word. Needs libvosk next to the exe.
+stt = ["dep:vosk", "dep:cpal"]
+# Live control: screen capture and mouse/keyboard.
+live = ["dep:xcap", "dep:enigo", "dep:image"]
+
+[dependencies]
+kora-core = { path = "../kora-core" }
+eframe = { version = "0.38", default-features = false, features = ["glow", "default_fonts", "wayland", "x11"] }
+serde.workspace = true
+serde_json.workspace = true
+chrono.workspace = true
+rand.workspace = true
+base64 = "0.22"
+tts = { version = "0.26", optional = true }
+vosk = { version = "0.3", optional = true }
+cpal = { version = "0.15", optional = true }
+xcap = { version = "0.11", optional = true }
+enigo = { version = "0.6", optional = true }
+image = { version = "0.25", optional = true, default-features = false, features = ["jpeg"] }

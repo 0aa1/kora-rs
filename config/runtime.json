@@ -1,0 +1,68 @@
+{
+  "assistant_name": "KORA",
+  "default_mode": "normal",
+  "available_modes": [
+    "normal",
+    "student",
+    "work",
+    "school",
+    "exam",
+    "night"
+  ],
+  "connectivity": "offline",
+  "local_model": {
+    "backend": "llama.cpp",
+    "server_url": "http://127.0.0.1:49321",
+    "model_alias": "kora-local",
+    "model_file": "Qwen3-4B-Q4_K_M.gguf",
+    "vision_model_file": "Qwen2.5-VL-3B-Instruct-Q4_K_M.gguf",
+    "context_length": 8192,
+    "max_output_tokens": 1024,
+    "gpu_layers": 99,
+    "token_file": "state/server-auth.token"
+  },
+  "online_model": {
+    "provider": "openai_compatible",
+    "base_url": "https://api.openai.com/v1",
+    "model": "gpt-4.1-mini",
+    "api_key_env": "KORA_CLOUD_API_KEY"
+  },
+  "speech": {
+    "wake_word": "Kora",
+    "wake_word_aliases": [
+      "kore",
+      "kura",
+      "kara",
+      "koro"
+    ],
+    "languages": [
+      "tr",
+      "ar",
+      "en"
+    ],
+    "store_audio": false,
+    "store_transcripts": false
+  },
+  "apps": {
+    "hesap makinesi": [
+      "calc.exe",
+      "Hesap Makinesi"
+    ],
+    "not defteri": [
+      "notepad.exe",
+      "Not Defteri"
+    ],
+    "dosya gezgini": [
+      "explorer.exe",
+      "Dosya Gezgini"
+    ],
+    "gorev yoneticisi": [
+      "taskmgr.exe",
+      "Görev Yöneticisi"
+    ],
+    "disk temizleme": [
+      "cleanmgr.exe",
+      "Disk Temizleme"
+    ]
+  }
+}

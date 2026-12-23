@@ -1,0 +1,129 @@
+{
+  "schema_version": 1,
+  "assistant": {
+    "name": "KORA",
+    "self_modification": false,
+    "autonomous_high_risk_actions": false,
+    "fail_closed": true
+  },
+  "secrets": {
+    "blocked_environment_name_patterns": [
+      "(?i).*API.*KEY.*",
+      "(?i).*TOKEN.*",
+      "(?i).*SECRET.*",
+      "(?i).*PASSWORD.*",
+      "(?i).*CREDENTIAL.*",
+      "(?i).*COOKIE.*"
+    ],
+    "blocked_file_name_patterns": [
+      "(?i)^\\.env(?:\\..*)?$",
+      "(?i)^id_(?:rsa|ed25519)$",
+      "(?i)^credentials$",
+      "(?i)^\\.git-credentials$",
+      "(?i).*\\.(?:pem|key|pfx|p12|kdbx)$",
+      "(?i)^wallet\\.dat$"
+    ],
+    "blocked_path_fragments": [
+      "\\.ssh\\",
+      "\\.aws\\",
+      "\\.azure\\",
+      "\\.config\\gcloud\\",
+      "\\Microsoft\\Credentials\\",
+      "\\Google\\Chrome\\User Data\\",
+      "\\Microsoft\\Edge\\User Data\\"
+    ],
+    "redact_in_logs": true,
+    "allow_raw_secret_to_model": false
+  },
+  "hard_denies": {
+    "bios_uefi": true,
+    "firmware_updates": true,
+    "boot_configuration": true,
+    "secure_boot_tpm_changes": true,
+    "overclock_voltage_fan_controls": true,
+    "disk_format_partition_reset": true,
+    "disable_security_controls": true,
+    "credential_or_session_extraction": true,
+    "unapproved_data_export": true,
+    "self_permission_changes": true
+  },
+  "approvals": {
+    "software_install_or_update": "explicit_and_final_confirmation",
+    "delete_or_overwrite": "explicit_and_final_confirmation",
+    "external_message_or_post": "explicit_and_final_confirmation",
+    "phone_call": "explicit_or_preapproved_trigger",
+    "cloud_upload": "explicit_and_final_confirmation",
+    "account_change": "explicit_and_final_confirmation",
+    "financial_action": "allowlist_and_biometric_per_transaction"
+  },
+  "sensors": {
+    "microphone": "local_wake_word_only_until_activation",
+    "microphone_audio_storage": "deny",
+    "microphone_network_transfer": "deny",
+    "wake_word": "Kora",
+    "active_conversation_idle_timeout_seconds": 10,
+    "camera": "explicit_temporary_permission",
+    "screen": "explicit_temporary_permission",
+    "clipboard": "deny"
+  },
+  "network": {
+    "listen_addresses": [
+      "127.0.0.1",
+      "::1"
+    ],
+    "public_port": false,
+    "offline_mode": {
+      "outbound_requests": "deny"
+    },
+    "online_mode": {
+      "outbound_requests": "allow_after_sensitive_check",
+      "requires_user_switch": true,
+      "sensitive_check": "block_and_strip",
+      "allowed_providers": [
+        "openai_compatible",
+        "anthropic",
+        "web_search"
+      ]
+    }
+  },
+  "memory": {
+    "local_only": true,
+    "directory_name": "Asistan İşleri",
+    "daily_word_log": true,
+    "never_store_secrets": true,
+    "automatic_external_sync": false
+  },
+  "emergency_stop": {
+    "independent_supervisor": true,
+    "voice_phrases": [
+      "kora dur",
+      "kora kapan",
+      "acil durdur",
+      "stop kora",
+      "كورا توقف"
+    ],
+    "desktop_button": true,
+    "keyboard_shortcut": "Ctrl+Alt+Shift+F12",
+    "phone_button": true,
+    "revoke_all_capabilities": true,
+    "automatic_restart_after_stop": false
+  },
+  "live_control": {
+    "enabled": false,
+    "requires_start_click": true,
+    "pause_before": [
+      "send_message",
+      "delete",
+      "purchase",
+      "submit_form",
+      "install"
+    ],
+    "user_mouse_takeover_stops": true,
+    "never": [
+      "password_fields",
+      "banking",
+      "system_security_settings"
+    ],
+    "max_steps_per_task": 60
+  }
+}

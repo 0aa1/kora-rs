@@ -1,0 +1,9 @@
+/target
+/state
+/models
+/bin
+/speech
+*.gguf
+*.token
+.env
+.env.*
