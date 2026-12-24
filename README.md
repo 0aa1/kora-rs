@@ -145,4 +145,4 @@ KORA, kendi bilgisayarında çalışan, Türkçe, Arapça ve İngilizce konuşan
 
 ## License
 
-[Apache‑2.0](LICENSE). Qwen3 models are Apache‑2.0; llama.cpp is MIT. The idea of a voice‑first holographic assistant was inspired by the MIT‑licensed [jarvis](https://github.com/ehteshambuildagents/jarvis) project; KORA's code is written from scratch.
+[Apache‑2.0](LICENSE). Qwen3 models are Apache‑2.0; llama.cpp is MIT.
