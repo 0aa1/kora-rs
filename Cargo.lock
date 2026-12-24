@@ -1683,6 +1683,7 @@ dependencies = [
  "thiserror 2.0.21",
  "unicode-normalization",
  "ureq",
+ "windows-sys 0.59.0",
  "zip",
 ]
 

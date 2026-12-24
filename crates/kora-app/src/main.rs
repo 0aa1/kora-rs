@@ -127,6 +127,16 @@ impl App {
         if text.is_empty() || self.busy {
             return;
         }
+        // Onay kartı açıkken tek bir "evet" ya da "hayır" kartı cevaplar
+        if let Some((_, _, pending)) = self.consent.clone() {
+            if let Some(yes) = self.assistant.consent_answer(&text) {
+                self.lines.push(Line { me: true, text: text.clone() });
+                let reply = if yes { self.assistant.approve(pending) } else { self.assistant.deny() };
+                self.consent = None;
+                self.say(&reply);
+                return;
+            }
+        }
         self.lines.push(Line { me: true, text: text.clone() });
         self.lines.push(Line { me: false, text: String::new() });
         self.busy = true;
@@ -189,7 +199,7 @@ impl App {
                         }
                         Outcome::NeedsConsent { title, detail, pending } => {
                             if let Some(last) = self.lines.last_mut() {
-                                last.text = format!("Onay bekliyor: {title}");
+                                last.text = format!("Onay bekliyor: {title}. \"Evet\" de ya da Onayla'ya tıkla.");
                             }
                             self.consent = Some((title, detail, pending));
                         }

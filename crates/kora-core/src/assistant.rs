@@ -9,6 +9,7 @@ use crate::lang::{detect, Lang};
 use crate::llm::{self, ChatModel, Message};
 use crate::policy::{Action, Context, Policy};
 use crate::reminders::{self, Reminders};
+use crate::quick::{self, AppIndex};
 use crate::system::{self, SystemCommand};
 use chrono::Local;
 use std::path::{Path, PathBuf};
@@ -50,13 +51,17 @@ pub struct Assistant {
     history: Mutex<Vec<Message>>,
     pub reminders: Mutex<Reminders>,
     journal: Journal,
+    /// Installed apps for quick control (Start menu + runtime.json).
+    pub apps: AppIndex,
 }
 
 impl Assistant {
     pub fn open(root: &Path, data_dir: &Path) -> Result<Self, String> {
         let runtime = Runtime::load(&root.join("config/runtime.json")).map_err(|e| e.to_string())?;
         let policy = Policy::load(&root.join("config/security-policy.json")).map_err(|e| e.to_string())?;
-        Ok(Self::with(root, data_dir, runtime, policy))
+        let mut a = Self::with(root, data_dir, runtime, policy);
+        a.apps = AppIndex::new(quick::load_apps(&data_dir.join("apps.json")), &a.runtime.apps);
+        Ok(a)
     }
 
     pub fn with(root: &Path, data_dir: &Path, runtime: Runtime, policy: Policy) -> Self {
@@ -68,6 +73,7 @@ impl Assistant {
             reminders: Mutex::new(Reminders::open(data_dir.join("reminders.json"))),
             journal: Journal::new(data_dir.join("Asistan İşleri")),
             history: Mutex::new(vec![]),
+            apps: AppIndex::new(vec![], &runtime.apps),
             runtime,
             policy,
         }
@@ -191,8 +197,15 @@ impl Assistant {
             }
             return Outcome::Reply(if remote { "Bu işlem yalnızca bilgisayar başındayken yapılabilir.".into() } else { decision.reason.into() });
         }
-        if (folded.ends_with(" ac") || folded.ends_with(" calistir")) && ["cmd", "powershell", "terminal", "regedit", "kayit defteri"].iter().any(|w| folded.contains(w)) {
-            return Outcome::Reply("Güvenlik nedeniyle terminal ve sistem araçlarını açamam.".into());
+
+        // Quick control: recognised without the model, done at once. Risky steps are announced.
+        if let Some(q) = quick::parse(&command, &self.apps) {
+            let decision = self.policy.decide(q.action(), None, Context { explicit_user_request: true, ..ctx });
+            if !decision.allowed {
+                return Outcome::Reply(if remote { "Bu işlem yalnızca bilgisayar başındayken yapılabilir.".into() } else { decision.reason.into() });
+            }
+            self.log("Hızlı komut çalıştırıldı.");
+            return Outcome::Reply(quick::execute(&q).unwrap_or_else(|e| e));
         }
 
         // Reminders and assignments.
@@ -268,6 +281,18 @@ impl Assistant {
     pub fn deny(&self) -> String {
         "İşlem iptal edildi; onay verilmedi.".into()
     }
+
+    /// While an approval card is open, a spoken or typed "evet" approves it and
+    /// "hayır" cancels it. Anything else leaves the card waiting.
+    pub fn consent_answer(&self, text: &str) -> Option<bool> {
+        let folded = prepare(&strip_call(text, &self.name)).folded;
+        let folded = folded.trim_matches(|c: char| !c.is_alphanumeric() && c != ' ');
+        match folded {
+            "evet" | "evet onayla" | "onayla" | "onayliyorum" | "evet yap" | "yap" | "tamam yap" | "yes" | "confirm" | "نعم" => Some(true),
+            "hayir" | "iptal" | "vazgec" | "reddet" | "yapma" | "no" | "cancel" | "لا" => Some(false),
+            _ => None,
+        }
+    }
 }
 
 #[cfg(test)]
@@ -303,6 +328,15 @@ mod tests {
         let (a, _d) = assistant();
         assert!(matches!(a.handle("bilgisayarı kapat", false, &mut |_| {}), Outcome::NeedsConsent { .. }));
         assert!(reply(a.handle("bilgisayarı kapat", true, &mut |_| {})).contains("bilgisayar başındayken"));
+    }
+
+    #[test]
+    fn spoken_yes_answers_the_card() {
+        let (a, _d) = assistant();
+        assert_eq!(a.consent_answer("Evet."), Some(true));
+        assert_eq!(a.consent_answer("KORA, onayla"), Some(true));
+        assert_eq!(a.consent_answer("hayır"), Some(false));
+        assert_eq!(a.consent_answer("evet ama önce dosyaları kaydet"), None, "uzun cümle onay sayılmaz");
     }
 
     #[test]

@@ -49,6 +49,16 @@ pub enum Action {
     LaunchAllowlistedApp,
     CancelScheduledShutdown,
     WebSearch,
+    // Quick control (owner's own commands, carried out at once).
+    LaunchApp,
+    CloseApp,
+    ArrangeWindows,
+    OpenFolder,
+    OpenUrl,
+    PressKeys,
+    TypeText,
+    OpenSettings,
+    ChangeSetting,
     // Needs an explicit request and a final click.
     Shutdown,
     Restart,
@@ -78,7 +88,8 @@ impl Action {
     fn class(self) -> Class {
         match self {
             ChangeMode | CreateReminder | ReadSystemStatus | DraftText | LockScreen | SetVolume
-            | LaunchAllowlistedApp | CancelScheduledShutdown | WebSearch => Class::Low,
+            | LaunchAllowlistedApp | CancelScheduledShutdown | WebSearch | LaunchApp | CloseApp | ArrangeWindows
+            | OpenFolder | OpenUrl | PressKeys | TypeText | OpenSettings | ChangeSetting => Class::Low,
             Shutdown | Restart | DeleteFile | SendMessage | UploadFile | InstallSoftware
             | EnableRemoteAccess | LiveControlStart | LiveControlRiskyStep => Class::Approval,
             Camera | Screen => Class::Sensor,

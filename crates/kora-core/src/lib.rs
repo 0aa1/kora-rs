@@ -13,6 +13,7 @@ pub mod lang;
 pub mod live;
 pub mod llm;
 pub mod policy;
+pub mod quick;
 pub mod reminders;
 pub mod sensitive;
 pub mod system;
