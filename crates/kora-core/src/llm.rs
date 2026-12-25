@@ -5,6 +5,9 @@
 //! * `Cloud`: an OpenAI-compatible or Anthropic endpoint, used only in online
 //!   mode and only after every message passed the sensitive-data check.
 
+/// Sampling temperature for every local and online answer.
+pub const TEMPERATURE: f64 = 0.4;
+
 use crate::config::{LocalModel, OnlineModel, Provider};
 use crate::sensitive::contains_sensitive;
 use serde::{Deserialize, Serialize};
@@ -154,7 +157,7 @@ impl ChatModel for Local {
             "messages": openai_messages(messages),
             "stream": true,
             "max_tokens": self.max_tokens,
-            "temperature": 0.4,
+            "temperature": TEMPERATURE,
         });
         let resp = ureq::post(&format!("{}/v1/chat/completions", self.url))
             .timeout(Duration::from_secs(180))

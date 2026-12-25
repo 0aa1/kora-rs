@@ -14,6 +14,7 @@ pub mod live;
 pub mod llm;
 pub mod policy;
 pub mod quick;
+pub mod models;
 pub mod reminders;
 pub mod sensitive;
 pub mod system;

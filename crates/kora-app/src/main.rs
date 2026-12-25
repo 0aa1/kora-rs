@@ -7,7 +7,8 @@ mod ui;
 mod voice;
 
 use eframe::egui::{self, Align, Color32, CornerRadius, Frame, Key, Layout, Margin, RichText, Stroke, Vec2};
-use kora_core::config::Connectivity;
+use kora_core::config::{Connectivity, LocalModel};
+use kora_core::models::{self, ModelInfo};
 use kora_core::lang::detect;
 use kora_core::live::Step;
 use kora_core::policy::UNLOCK_PHRASE;
@@ -62,6 +63,10 @@ struct App {
     last_tick: f64,
     /// Commands from KORA_SCRIPT (one per line), sent one by one: a smoke test of the real pipeline.
     script: Vec<String>,
+    /// Model the engine runs now (can differ from the one KORA started with).
+    model_cfg: LocalModel,
+    models: Vec<ModelInfo>,
+    show_model: bool,
 }
 
 fn root_dir() -> PathBuf {
@@ -95,6 +100,8 @@ impl App {
         let mut engine = engine::Engine::new(&root, &assistant.runtime.local_model);
         let assets = assistant.runtime.assets(&root);
         let notice = engine.start(&assets, &assistant.runtime.local_model, &assistant.policy).err();
+        let model_cfg = assistant.runtime.local_model.clone();
+        let models = models::list(&assets, model_cfg.vision_model_file.as_deref());
         let (htx, hrx) = channel();
         voice::listen(assets.join("speech/models/vosk-model-small-tr-0.3"), assistant.runtime.speech.wake_word.clone(), assistant.runtime.speech.wake_word_aliases.clone(), htx);
         let (etx, erx) = channel();
@@ -119,6 +126,72 @@ impl App {
             speak_answers: true,
             last_tick: 0.0,
             script: std::env::var("KORA_SCRIPT").map(|s| s.lines().rev().map(String::from).collect()).unwrap_or_default(),
+            model_cfg,
+            models,
+            show_model: false,
+        }
+    }
+
+    /// Shows the model in use with its settings, and lets KORA switch to another local model.
+    fn model_window(&mut self, ctx: &egui::Context) {
+        let mut open = true;
+        let mut chosen: Option<String> = None;
+        let cur = self.model_cfg.clone();
+        let size = self.models.iter().find(|m| m.file == cur.model_file).map(|m| m.size_bytes).unwrap_or(0);
+        let info = models::describe(&cur.model_file, size);
+        let unknown = "bilinmiyor".to_string();
+        egui::Window::new("Model ve ayarlar").open(&mut open).collapsible(false).resizable(false).default_width(420.0).show(ctx, |ui| {
+            egui::Grid::new("model_grid").num_columns(2).spacing([16.0, 6.0]).show(ui, |ui| {
+                let mut row = |k: &str, v: String| {
+                    ui.label(RichText::new(k).color(DIM));
+                    ui.label(v);
+                    ui.end_row();
+                };
+                row("Model", info.family.clone());
+                row("Dosya", cur.model_file.clone());
+                row("Parametre", info.parameters.clone().unwrap_or(unknown.clone()));
+                row("Sıkıştırma", info.quantisation.clone().unwrap_or(unknown.clone()));
+                row("Boyut", if size > 0 { models::human_size(size) } else { unknown.clone() });
+                row("Bağlam (token)", cur.context_length.to_string());
+                row("En uzun cevap (token)", cur.max_output_tokens.to_string());
+                row("Ekran kartına katman", cur.gpu_layers.to_string());
+                row("Sıcaklık", kora_core::llm::TEMPERATURE.to_string());
+                row("Görüntü modeli", cur.vision_model_file.clone().unwrap_or(unknown.clone()));
+                row("Motor", if self.engine.running() { "çalışıyor".into() } else { "durdu".into() });
+            });
+            ui.separator();
+            ui.label(RichText::new("Bilgisayardaki modeller").strong());
+            if self.models.is_empty() {
+                ui.label(RichText::new("models klasöründe model yok.").color(DIM));
+            }
+            for m in &self.models {
+                ui.horizontal(|ui| {
+                    let label = format!("{} · {} · {}", m.family, m.parameters.clone().unwrap_or(unknown.clone()), models::human_size(m.size_bytes));
+                    if m.file == cur.model_file {
+                        ui.label(RichText::new(format!("● {label}")).color(ACCENT));
+                    } else {
+                        ui.label(label);
+                        if ui.button("Bunu kullan").clicked() {
+                            chosen = Some(m.file.clone());
+                        }
+                    }
+                });
+            }
+        });
+        if !open {
+            self.show_model = false;
+        }
+        if let Some(file) = chosen {
+            self.engine.stop();
+            self.model_cfg.model_file = file.clone();
+            let assets = self.assistant.runtime.assets(&self.assistant.root);
+            self.notice = match self.engine.start(&assets, &self.model_cfg, &self.assistant.policy) {
+                Err(e) => Some(e),
+                Ok(()) => match models::save_choice(&self.assistant.root, &file) {
+                    Ok(_) => Some("Model değişti. Büyük model ilk açılışta biraz bekletebilir.".into()),
+                    Err(e) => Some(format!("Model değişti ama ayara yazılamadı: {e}")),
+                },
+            };
         }
     }
 
@@ -334,9 +407,22 @@ impl eframe::App for App {
                     let label = kora_core::assistant::MODES.iter().find(|m| m.0 == mode).map(|m| m.1).unwrap_or("Normal");
                     ui.label(RichText::new(format!("Mod: {label}")).color(DIM));
                     ui.checkbox(&mut self.speak_answers, "Sesli yanıt");
+                    let short = models::describe(&self.model_cfg.model_file, 0);
+                    let tag = format!("Model: {}{}", short.family, short.parameters.map(|p| format!(" · {p}")).unwrap_or_default());
+                    if ui.button(tag).on_hover_text("Kullanılan model ve ayarları").clicked() {
+                        self.show_model = !self.show_model;
+                        if self.show_model {
+                            let assets = self.assistant.runtime.assets(&self.assistant.root);
+                            self.models = models::list(&assets, self.model_cfg.vision_model_file.as_deref());
+                        }
+                    }
                 });
             });
         });
+
+        if self.show_model {
+            self.model_window(ctx);
+        }
 
         egui::Panel::bottom("input").frame(Frame::new().fill(BG).inner_margin(Margin::symmetric(16, 12))).show(ui, |ui| {
             if stopped {
@@ -349,7 +435,7 @@ impl eframe::App for App {
                             self.unlock_text.clear();
                             self.state = OrbState::Idle;
                             let assets = self.assistant.runtime.assets(&self.assistant.root);
-                            self.notice = self.engine.start(&assets, &self.assistant.runtime.local_model, &self.assistant.policy).err();
+                            self.notice = self.engine.start(&assets, &self.model_cfg, &self.assistant.policy).err();
                             self.lines.push(Line { me: false, text: "Kilit açıldı.".into() });
                         }
                     });
